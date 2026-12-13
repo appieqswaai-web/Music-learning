@@ -19,6 +19,7 @@ iframe{flex:1;width:100%;border:0;background:var(--bg)}
 
 const TABS=[
  {id:"pop",name:"流行 13 種",src:"pages/pop.html",c:"#d9480f"},
+ {id:"kaiju",name:"怪獣の花唄",src:"pages/kaiju.html",c:"#23795d"},
  {id:"song",name:"完整歌曲《夜風》",src:"pages/full-song.html",c:"#d9480f"},
  {id:"rap",name:"饒舌流派",src:"pages/rap.html",c:"#7048e8"},
  {id:"jpop",name:"J-POP",src:"pages/jpop.html",c:"#e64980"},
@@ -30,6 +31,7 @@ const nav=document.getElementById("tabs"),view=document.getElementById("view");
 TABS.forEach(t=>{const a=document.createElement("a");a.href="#"+t.id;a.textContent=t.name;a.dataset.id=t.id;a.style.setProperty("--c",t.c);nav.appendChild(a)});
 function show(){const id=location.hash.slice(1);const t=TABS.find(x=>x.id===id)||TABS[0];
  nav.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.id===t.id));
+ nav.querySelector("a.on").scrollIntoView({block:"nearest",inline:"nearest"});
  if(view.getAttribute("src")!==t.src)view.setAttribute("src",t.src);document.title=t.name+"・人聲節奏聽感練習"}
 addEventListener("hashchange",show);show();
 </script></body></html>
