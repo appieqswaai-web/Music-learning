@@ -15,7 +15,7 @@ nav{margin:10px 0 14px;gap:10px}nav button{height:52px}#go{background:#ff9865;co
 @media(max-width:790px){.layout{grid-template-columns:minmax(0,1fr)}#jump{display:block}header{margin:0 2px 14px}.identity{gap:9px}.identity svg{width:54px;height:54px}.identity small{font-size:10px}.links{gap:5px}#mv,#jump{font-size:12px;padding:8px;gap:3px}#mv svg{width:14px}section,aside{padding:13px}.stage{padding:1px 7px 8px}#meter{padding:9px 3px}#meter b{font-size:14px}i{width:25px;height:25px;margin-left:4px;font-size:13px}.note{font-size:14px}.note:after{margin:3px 2px 0;height:6px}.bar{height:89px}.cell{padding:3px 0;font-size:12px}#list{max-height:60vh}#cue{font-size:14px}.row label{gap:4px}.row select{font-size:14px}nav button{height:46px}.legend{font-size:12px}h2{margin-top:6px}#go{font-size:16px}}
 @media(max-width:390px){.identity svg{width:41px;height:41px}.identity small{letter-spacing:0}h1{font-size:19px}#mv svg{display:none}#mv,#jump{padding:6px}.note{font-size:12px}.row{font-size:13px}.row select{padding:3px}#meter b{font-size:12px}#meter i{width:22px;height:22px}.modes button{font-size:12px}.legend{font-size:11px}nav{gap:4px}}
 
-.practice{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px}
+.range{display:none;gap:8px;align-items:center;margin:10px 0}.range.show{display:flex}.range select{min-width:0;flex:1;font-size:14px;padding:5px}.range button{background:#205747;color:#fff;border:0;font-weight:700}.practice{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px}
 #first{font-size:14px;background:#eef4ee;color:#1c5745;padding:6px 12px;min-height:38px;white-space:nowrap}
 #pitch{font-size:15px;font-variant-numeric:tabular-nums}
 #hint{display:block;font-size:13px;color:#516761}
@@ -28,7 +28,7 @@ nav{margin:10px 0 14px;gap:10px}nav button{height:52px}#go{background:#ff9865;co
 #meter{font-variant-numeric:tabular-nums}
 #cue{color:#165649}
 #list{max-height:718px}
-@media(max-width:790px){#list{max-height:60vh}.tips{margin-top:12px}.practice{min-height:36px}#pitch{font-size:14px}#hint{font-size:12px}#first{padding:4px 9px;min-height:36px}.modes button{font-size:14px}.note{font-size:15px}.legend{font-size:13px}.note:before{inset:-7px 0}}
+@media(max-width:790px){.range{flex-wrap:wrap}.range select{flex:1 1 36%}.range button{flex:1}#list{max-height:60vh}.tips{margin-top:12px}.practice{min-height:36px}#pitch{font-size:14px}#hint{font-size:12px}#first{padding:4px 9px;min-height:36px}.modes button{font-size:14px}.note{font-size:15px}.legend{font-size:13px}.note:before{inset:-7px 0}}
 @media(max-width:355px){.note{font-size:13px}.row{gap:4px}.row label{gap:1px}.modes button{font-size:13px}}
 </style>
 <body><main><header>
@@ -52,7 +52,8 @@ nav{margin:10px 0 14px;gap:10px}nav button{height:52px}#go{background:#ff9865;co
 <div class="legend"><span>點字聽音高　＋ 半拍</span><button id="roman" type="button">顯示羅馬音</button></div>
 <div class="practice"><div><b id="pitch"></b><span id="hint"></span></div><button id="first">聽起音</button></div>
 <nav><button id="prev">‹ 上一句</button><button id="go">▶ 播放</button><button id="next">下一句 ›</button></nav>
-<div class="modes" id="modes"><button class="active">三輪練唱</button><button>只聽節奏</button><button>聽旋律</button><button>自己唱</button></div>
+<div class="modes" id="modes"><button class="active">三輪練唱</button><button>只聽節奏</button><button>聽旋律</button><button>自己唱</button><button>全曲播放</button></div>
+<div class="range" id="range"><span>選擇循環範圍</span><label>從 <select id="rangeStart" aria-label="循環起點"></select></label><label>到 <select id="rangeEnd" aria-label="循環終點"></select></label><button id="playRange">循環播放所選段落</button></div>
 <div class="row"><label>速度 <select id="rate" aria-label="速度"></select></label><label>音調 <select id="key" aria-label="音調"></select></label><label><input type="checkbox" id="loop" checked>單句循環</label></div>
 <div class="tips"><strong>這句怎麼唱</strong><p id="advice"></p><div id="tag"></div></div>
 <details class="hint"><summary>第一次練習？看怎麼跟拍</summary>數字跟著拍手，「＋」是兩拍中間。綠線越長就拖越久，空格先等。<br>每輪先聽四聲。第一輪跟短音唸假名，第二輪用「嗯」跟著旋律哼，第三輪在亮音響起時自己唱。想單練某一輪，點上方的模式即可。<br>數字從練習片段重新起算。日文連音有時會合在一格。高音吃力時可選降調。</details>
@@ -78,9 +79,14 @@ $('roman').onclick=()=>{roman=!roman;choose(idx)};
 $('mv').onclick=()=>stop();
 document.addEventListener('keydown',e=>{if(e.target===document.body&&e.code==='Space'){e.preventDefault();if(!e.repeat)$('go').click()}});
 
-let idx=0,mode=0,ctx,bus,running=false,frame,round,base,unit,span,off,cycle,cells,labels;
+let idx=0,mode=0,ctx,bus,running=false,frame,round,base,unit,span,off,cycle,cells,labels,rangeStart=0,rangeEnd=song.length-1,segmentTicks=0;
 for(let [i,title] of groups)$('sections').add(new Option(i+'　'+title,i));
 for(let v of [50,60,70,80,90,100])$('rate').add(new Option(v+'%',v,false,v===70));
+song.forEach((x,i)=>{for(let id of ['rangeStart','rangeEnd'])$(id).add(new Option(String(i+1).padStart(2,'0')+' '+x.label.slice(0,15),i))});
+$('rangeEnd').value=String(rangeEnd);
+$('rangeStart').onchange=()=>{rangeStart=Number($('rangeStart').value);if(rangeEnd<rangeStart){rangeEnd=rangeStart;$('rangeEnd').value=String(rangeEnd)}};
+$('rangeEnd').onchange=()=>{rangeEnd=Math.max(rangeStart,Number($('rangeEnd').value));$('rangeEnd').value=String(rangeEnd)};
+$('playRange').onclick=()=>{stop();mode=3;document.querySelector('#modes .active').classList.remove('active');document.querySelector('#modes button:last-child').classList.add('active');$('range').classList.add('show');choose(rangeStart);start()};
 for(let v of [0,-2,-4,-6,-12,2,4,12])$('key').add(new Option(v===0?'原調':(v>0?'+':'')+v,v));
 song.forEach((x,i)=>{let b=document.createElement('button');b.lang='ja';b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+x.label;b.onclick=()=>{choose(i);if(innerWidth<=790)document.querySelector("section").scrollIntoView({block:"start"})};$('list').append(b)});
 try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}
@@ -124,6 +130,15 @@ function tone(t,d,h,v,target=bus){
 }
 function schedule(){
  let at=j=>base+j*unit;
+ if(mode===3){
+   segmentTicks=song[rangeEnd].start-song[rangeStart].start+song[rangeEnd].notes.at(-1)[0]+song[rangeEnd].notes.at(-1)[1];
+   for(let j=0;j<segmentTicks;j+=2)tone(at(8+j),.08,j%8===0?1150:775,j%8===0?.23:.085);
+   for(let i=rangeStart;i<=rangeEnd;i++){
+     const x=song[i],offset=x.start-song[rangeStart].start;
+     for(const [j,d,m] of x.notes)tone(at(8+offset+j),unit*d*.94,freq(m),.29);
+   }
+   return;
+ }
  for(let j=0;j<span;j+=2)tone(at(j),.08,j?775:1150,j<8?.23:.085);
  if(round===2)tone(at(8+off),.105,1450,.2);
  else for(let [j,d,m] of song[idx].notes)tone(at(8+off+j),round?unit*d*.94:.12,round?440*2**((m+Number($('key').value)-69)/12):490,.34);
@@ -131,6 +146,20 @@ function schedule(){
 function tick(){
  if(!running)return;
  let pos=(ctx.currentTime-base)/unit;
+ if(mode===3){
+   const t=pos-8;
+   if(t>=segmentTicks){
+     base+=unit*segmentTicks;
+     if(base<ctx.currentTime)base=ctx.currentTime+.08;
+     schedule();pos=8+(ctx.currentTime-base)/unit;
+   }
+   const elapsed=Math.max(0,pos-8);let phrase=rangeStart;for(let i=rangeStart;i<=rangeEnd;i++){if(song[i].start-song[rangeStart].start>elapsed)break;phrase=i;}
+   if(phrase>=rangeStart&&phrase<=rangeEnd&&idx!==phrase){idx=phrase;$('lyric').textContent=song[idx].label;$('step').textContent='全曲播放　'+String(idx+1).padStart(2,'0')+' / 52';$('advice').textContent=song[idx].tip;[...$('list').children].forEach((b,j)=>b.classList.toggle('chosen',j===idx))}
+   const beat=Math.floor(elapsed/2)%4+1;
+   $('statusText').textContent='全曲播放 · 第 '+beat+' 拍 · '+String(idx+1).padStart(2,'0')+' / 52';
+   [...$('dots').children].forEach((b,n)=>b.classList.toggle('on',n===beat-1));
+   frame=requestAnimationFrame(tick);return;
+ }
  if(pos>=cycle-0.45){
  if((mode||round===2)&&!$('loop').checked){stop();return}
  round=mode?mode-1:(round+1)%3;base+=unit*cycle;if(base<ctx.currentTime)base=ctx.currentTime+.08;schedule();pos=(ctx.currentTime-base)/unit
@@ -143,9 +172,9 @@ function tick(){
  frame=requestAnimationFrame(tick)
 }
 function stop(){clearSample();$('pitch').dataset.p='';readout(song[idx].notes[0],true);running=false;cancelAnimationFrame(frame);if(bus)bus.disconnect();bus=null;$('go').textContent='▶ 播放';$('statusText').textContent=mode?names[mode-1]+' · 預備四拍':'預備四拍';document.querySelectorAll('.on,.live').forEach(b=>b.classList.remove('on','live'))}
-function start(){clearSample();readout(song[idx].notes[0],true);ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();bus=ctx.createGain();bus.connect(ctx.destination);running=true;round=mode?mode-1:0;unit=20/Number($('rate').value);base=ctx.currentTime+.09;$('go').textContent='■ 停止';schedule();tick()}
+function start(){clearSample();readout(song[idx].notes[0],true);ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume();bus=ctx.createGain();bus.connect(ctx.destination);running=true;round=mode===3?1:mode?mode-1:0;unit=20/Number($('rate').value);base=ctx.currentTime+.09;$('go').textContent='■ 停止';if(mode===3){$('range').classList.add('show');$('statusText').textContent='全曲播放 · 準備四拍'}schedule();tick()}
 $('go').onclick=()=>running?stop():start();$('prev').onclick=()=>choose(idx-1);$('next').onclick=()=>choose(idx+1);$('sections').onchange=e=>choose(+e.target.value-1);
 $('key').onchange=$('rate').onchange=()=>choose(idx);
-[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;document.querySelector('#modes .active').classList.remove('active');b.classList.add('active');choose(idx)});
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i===4?3:i;document.querySelector('#modes .active').classList.remove('active');b.classList.add('active');$('range').classList.toggle('show',mode===3);if(mode===3){rangeStart=Number($('rangeStart').value);rangeEnd=Math.max(rangeStart,Number($('rangeEnd').value));$('rangeEnd').value=String(rangeEnd);choose(rangeStart)}else choose(idx)});
 choose(saved.idx||0)
 </script></body></html>
